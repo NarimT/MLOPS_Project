@@ -1,0 +1,78 @@
+import requests
+import pandas as pd
+
+# Define target location coordinates: Khlong Nueng (AIT area)
+LATITUDE = 14.0686
+LONGITUDE = 100.6111
+
+# Define historical timeframe (5 years)
+START_DATE = "2021-01-01"
+END_DATE = "2025-12-31"
+
+# Base URL for Open-Meteo Historical Data
+BASE_URL = "https://archive-api.open-meteo.com/v1/archive"
+
+# ---------------------------------------------------------
+# Step 1: Fetch API 1 - Dataset A (Rain, Temp, Humidity)
+# ---------------------------------------------------------
+params_a = {
+    "latitude": LATITUDE,
+    "longitude": LONGITUDE,
+    "start_date": START_DATE,
+    "end_date": END_DATE,
+    "hourly": ["temperature_2m", "relative_humidity_2m", "rain"],
+    "timezone": "Asia/Bangkok"
+}
+
+response_a = requests.get(BASE_URL, params=params_a)
+data_a = response_a.json()
+
+# Create DataFrame for Dataset A
+df_a = pd.DataFrame({
+    "timestamp": data_a["hourly"]["time"],
+    "temperature_c": data_a["hourly"]["temperature_2m"],
+    "humidity_percent": data_a["hourly"]["relative_humidity_2m"],
+    "rain_mm": data_a["hourly"]["rain"]
+})
+
+# ---------------------------------------------------------
+# Step 2: Fetch API 2 - Dataset B (Pressure, Cloud, Wind)
+# ---------------------------------------------------------
+params_b = {
+    "latitude": LATITUDE,
+    "longitude": LONGITUDE,
+    "start_date": START_DATE,
+    "end_date": END_DATE,
+    "hourly": ["surface_pressure", "cloud_cover", "wind_speed_10m", "wind_direction_10m"],
+    "timezone": "Asia/Bangkok"
+}
+
+response_b = requests.get(BASE_URL, params=params_b)
+data_b = response_b.json()
+
+# Create DataFrame for Dataset B
+df_b = pd.DataFrame({
+    "timestamp": data_b["hourly"]["time"],
+    "pressure_hpa": data_b["hourly"]["surface_pressure"],
+    "cloud_cover_percent": data_b["hourly"]["cloud_cover"],
+    "wind_speed_kmh": data_b["hourly"]["wind_speed_10m"],
+    "wind_direction_deg": data_b["hourly"]["wind_direction_10m"]
+})
+
+# ---------------------------------------------------------
+# Step 3: Raw Data Merge (Preserving Missing Values/Nulls)
+# ---------------------------------------------------------
+# Use outer join to ensure no timestamps or missing values are dropped
+df_raw_merged = pd.merge(df_a, df_b, on="timestamp", how="outer")
+
+# Output the amount of nulls to verify raw state
+print("Raw data missing values count (Kept as NaN):")
+print(df_raw_merged.isnull().sum())
+
+# Display the first 5 rows of the raw data
+print("\nFirst 5 rows of Khlong Nueng Raw Historical Data (2021-2025):")
+print(df_raw_merged.head())
+
+# Save strictly as raw data to CSV (Represents Phase 1 Data Dump)
+df_raw_merged.to_csv("khlong_nueng_raw_weather_2021_2025.csv", index=False)
+print("\nRaw data successfully saved to khlong_nueng_raw_weather_2021_2025.csv")

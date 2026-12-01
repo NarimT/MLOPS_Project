@@ -1,0 +1,37 @@
+import requests
+import pandas as pd
+
+# Define coordinates for Khlong Nueng
+LATITUDE = 14.0686
+LONGITUDE = 100.6111
+
+# Define historical timeframe
+START_DATE = "2021-01-01"
+END_DATE = "2025-12-31"
+
+# API endpoint for historical data
+URL = "https://archive-api.open-meteo.com/v1/archive"
+
+# Define API parameters with explicit meteorological model selection (ERA5-Land for soil data)
+params = {
+    "latitude": LATITUDE,
+    "longitude": LONGITUDE,
+    "start_date": START_DATE,
+    "end_date": END_DATE,
+    "hourly": ["soil_moisture_0_to_7cm"],
+    "timezone": "Asia/Bangkok",
+    "models": "era5_land"
+}
+
+# Fetch data from API
+response = requests.get(URL, params=params)
+data = response.json()
+
+# Extract hourly data into a DataFrame
+df_raw = pd.DataFrame({
+    "timestamp": data["hourly"]["time"],
+    "soil_moisture_m3_m3": data["hourly"]["soil_moisture_0_to_7cm"]
+})
+
+# Save raw data to CSV
+df_raw.to_csv("api_3_khlong_nueng_raw.csv", index=False)
